@@ -358,3 +358,8 @@ answers the query): `overall n=48 Recall@6=0.8469 MRR=0.9323 Precision@6=0.8090`
 
 Understood.org ADHD classroom accommodations (teacher); UK DfE early years: early identification of SEND, gross motor and fine motor skills (preschool teacher). Dropped KidsHealth dysgraphia factsheet (hub across reading/math queries) and DfE EAL doc (displaced a dialect result). No per-query top-6 change. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
 answers the query): `overall n=48 Recall@6=0.8469 MRR=0.9323 Precision@6=0.8090`. Baseline re-recorded. Coverage: Gap list (4 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=125 (26%), parent=207 (42%), specialist=60 (12%), teacher=98 (20%).
+
+## Corpus batch 43 (500 docs)
+
+Final batch to 500. UK DfE early years (OGL v3): early reading comprehension, patterns, spatial reasoning, sense of self, SEND target setting, four broad areas of need, partnership with parents; Understood.org: executive function and math, executive function and reading, sensory overload. Dropped speech-vs-LBLD doc (displaced articulation results). Precision 0.809, MRR 0.932. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
+answers the query): `overall n=48 Recall@6=0.8469 MRR=0.9323 Precision@6=0.8090`. Baseline re-recorded. Coverage: Gap list (4 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=125 (25%), parent=208 (42%), specialist=60 (12%), teacher=107 (21%).
