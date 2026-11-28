@@ -1,0 +1,316 @@
+{
+  "message": "Questions retrieved",
+  "code": 1,
+  "result": [
+    {
+      "stage": 1,
+      "questions": [
+        {
+          "id": "b286e40a-2cdb-4f16-947a-5b2ea9067b43",
+          "text": "ما هو التاريخ الطبي؟",
+          "questionType": "MultiChoice",
+          "orderIndex": 1,
+          "isRequired": true,
+          "options": [
+            {
+              "id": "9050bc42-6c00-4caa-9b9d-4cb17c897020",
+              "optionText": "سلوكيات اندفاعية"
+            },
+            {
+              "id": "c8100aa7-8ca5-49ff-805e-4e877762c5af",
+              "optionText": "يجد صعوبة في التواصل"
+            },
+            {
+              "id": "74c1514c-6fc8-485e-9ee5-6b9d07179c5b",
+              "optionText": "يواجه صعوبة في التركيز"
+            },
+            {
+              "id": "f958a1bd-e083-4e84-9389-a4b65f962baa",
+              "optionText": "نوبات غضب متكررة"
+            },
+            {
+              "id": "cbf4d309-3235-4b48-83f4-c717d87bd1e1",
+              "optionText": "يتأخر في الكلام"
+            },
+            {
+              "id": "101274be-4ba1-4dd4-b33e-da06923c5e18",
+              "optionText": "لا يستجيب عند مناداته"
+            }
+          ]
+        },
+        {
+          "id": "a59f3ed0-968c-4d1b-852a-fff017bdee5c",
+          "text": "هل يذهب طفلك إلى المدرسة؟",
+          "questionType": "SingleChoice",
+          "orderIndex": 2,
+          "isRequired": true,
+          "options": [
+            {
+              "id": "9d9ab897-9090-4d79-a849-7e2578e1bf64",
+              "optionText": "لا"
+            },
+            {
+              "id": "9f068303-ae56-4d1a-bbd9-8c473eabd2b4",
+              "optionText": "نعم"
+            }
+          ]
+        },
+        {
+          "id": "7dc667c1-1a57-4138-b801-83db4d93eb52",
+          "text": "ما هو اسم المدرسة؟",
+          "questionType": "OpenText",
+          "orderIndex": 3,
+          "isRequired": false,
+          "options": []
+        },
+        {
+          "id": "12ae9c54-c0ab-4779-8628-33fa5ae38ed2",
+          "text": "في اي صف الدراسي؟",
+          "questionType": "OpenText",
+          "orderIndex": 4,
+          "isRequired": false,
+          "options": []
+        },
+        {
+          "id": "0b9e7c53-eb10-4553-9bc5-ee58b790eb4b",
+          "text": "هل واجه أيًا من الحالات التالية بعد الولادة؟",
+          "questionType": "MultiChoice",
+          "orderIndex": 5,
+          "isRequired": true,
+          "options": [
+            {
+              "id": "3562baf5-4735-411d-a23a-072e67993cb5",
+              "optionText": "لا يوجد"
+            },
+            {
+              "id": "74375dc6-a460-41ec-9c7d-51f198f10ba6",
+              "optionText": "نقص في الأكسجين"
+            },
+            {
+              "id": "a317d7c8-391f-4036-8213-79a9e13bc3ed",
+              "optionText": "مشاكل صحية أخرى"
+            },
+            {
+              "id": "c3b18ee6-07ae-47a8-a1ff-95c584698096",
+              "optionText": "ارتفاع الصفراء"
+            },
+            {
+              "id": "166ca7f5-3adf-4595-a609-db0a5b839aab",
+              "optionText": "تشنجات"
+            }
+          ]
+        },
+        {
+          "id": "654f7cb7-8d2c-4240-b09f-d90b2cde9679",
+          "text": "متى اكتسب طفلك مهارة الجلوس لأول مرة؟",
+          "questionType": "OpenText",
+          "orderIndex": 6,
+          "isRequired": true,
+          "options": []
+        },
+        {
+          "id": "e2870d77-f8d2-4de8-9453-c8d711109dec",
+          "text": "متى اكتسب طفلك مهارة الحبو لأول مرة؟",
+          "questionType": "OpenText",
+          "orderIndex": 7,
+          "isRequired": true,
+          "options": []
+        },
+        {
+          "id": "8838b5b1-0571-4947-a9ab-2394b1112eba",
+          "text": "متى اكتسب طفلك مهارة المشي لأول مرة؟",
+          "questionType": "OpenText",
+          "orderIndex": 8,
+          "isRequired": true,
+          "options": []
+        },
+        {
+          "id": "f10f0123-d145-4693-9750-f0bf70acb8d2",
+          "text": "متى اكتسب طفلك مهارة نطق أول كلمة لأول مرة؟",
+          "questionType": "OpenText",
+          "orderIndex": 9,
+          "isRequired": true,
+          "options": []
+        },
+        {
+          "id": "e62bbe44-a646-4910-825d-870fbc44cf16",
+          "text": "متى اكتسب طفلك مهارة نطق أول جملة لأول مرة؟",
+          "questionType": "OpenText",
+          "orderIndex": 10,
+          "isRequired": true,
+          "options": []
+        }
+      ]
+    },
+    {
+      "stage": 2,
+      "questions": [
+        {
+          "id": "fce43b22-276e-4cff-b84e-4d55fc96bf19",
+          "text": "هل يستجيب طفلك عند مناداة اسمه؟",
+          "questionType": "Scale",
+          "orderIndex": 1,
+          "isRequired": true,
+          "options": [
+            {
+              "id": "bd308223-90a6-4d0f-89cb-2d1d7683af88",
+              "optionText": "نادراً"
+            },
+            {
+              "id": "89eadb5d-1b8f-4d9d-8006-764b36ecaa75",
+              "optionText": "لا يستجيب عند مناداته"
+            },
+            {
+              "id": "ff4baaf8-665a-429a-a2d8-7a60b9c72586",
+              "optionText": "أحياناً"
+            },
+            {
+              "id": "53ee59fd-fa73-4438-b1e9-86885580afe4",
+              "optionText": "دائماً"
+            }
+          ]
+        },
+        {
+          "id": "26b9548c-717f-4625-ab8a-7039793b30cc",
+          "text": "هل يحافظ على التواصل البصري؟",
+          "questionType": "Scale",
+          "orderIndex": 2,
+          "isRequired": true,
+          "options": [
+            {
+              "id": "f370a0c4-4aab-40be-924b-1a48d9c17c54",
+              "optionText": "لا أبداً"
+            },
+            {
+              "id": "09b1f508-f12b-40db-b40a-2e2e74b9d304",
+              "optionText": "نادراً"
+            },
+            {
+              "id": "9e042d06-95af-4306-ac86-46e2646dc7eb",
+              "optionText": "دائماً"
+            },
+            {
+              "id": "68303cc4-481c-4a58-b9ab-8588b3f4427c",
+              "optionText": "أحياناً"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": 3,
+      "questions": [
+        {
+          "id": "14fb86ea-2f72-46f2-aca0-a873a308b32b",
+          "text": "هل عندك شك في التشخيص؟",
+          "questionType": "MultiChoice",
+          "orderIndex": 1,
+          "isRequired": true,
+          "options": [
+            {
+              "id": "d84e60ea-0f55-495a-b382-3c569503c936",
+              "optionText": "اضطراب فرط الحركة ونقص الانتباه"
+            },
+            {
+              "id": "df445921-ffad-46dc-854a-4f392b03d98c",
+              "optionText": "اضطرابات التواصل"
+            },
+            {
+              "id": "206b3ab5-2f8e-4e27-a36b-53ed1580bb87",
+              "optionText": "مزاج سيء"
+            },
+            {
+              "id": "9d758401-50bc-4582-96e5-648c7bda0669",
+              "optionText": "مشاكل الغضب"
+            },
+            {
+              "id": "01c948a1-65eb-4b4f-bbc3-7125f5904384",
+              "optionText": "تأخر التخاطب"
+            },
+            {
+              "id": "ca0e34ca-ef2a-43eb-99e9-881cc84e3de9",
+              "optionText": "التأهيل"
+            },
+            {
+              "id": "6c6430eb-8a77-4d4b-a3dd-a8b1b67c32a6",
+              "optionText": "التكامل الحسي"
+            },
+            {
+              "id": "e280dd15-0744-43bf-b381-c84588017cba",
+              "optionText": "الوسواس القهري"
+            },
+            {
+              "id": "169a0e01-99dd-450b-9c80-d3f7c7a6bd14",
+              "optionText": "تعديل السلوك"
+            },
+            {
+              "id": "8dc5793a-711a-4244-a9d3-df1820949779",
+              "optionText": "صعوبات التعلم"
+            }
+          ]
+        },
+        {
+          "id": "7ecc62fd-4707-4f9c-8ad3-30d4c609b86a",
+          "text": "ما أكثر المهارات التي يتميز بها طفلك؟",
+          "questionType": "MultiChoice",
+          "orderIndex": 2,
+          "isRequired": true,
+          "options": [
+            {
+              "id": "29802c87-7bd8-4b66-8450-110d62a010d4",
+              "optionText": "التكنولوجيا"
+            },
+            {
+              "id": "842f3b66-b54f-4545-bf0f-1c3c9ad56db6",
+              "optionText": "الموسيقى"
+            },
+            {
+              "id": "43cec975-8d56-4cae-9f81-3e6cc85c1798",
+              "optionText": "الرياضيات"
+            },
+            {
+              "id": "8b5f659b-db36-4127-8608-4a082b7e4e14",
+              "optionText": "اللغة"
+            },
+            {
+              "id": "198ec7db-9f73-43f8-8f6d-6b0377af9699",
+              "optionText": "الذاكرة"
+            },
+            {
+              "id": "1b036e53-336d-4b02-ac27-6b431c173695",
+              "optionText": "الإبداع"
+            },
+            {
+              "id": "841227f1-aad0-4973-8900-85a448280979",
+              "optionText": "أخرى"
+            },
+            {
+              "id": "5e1b94d9-0cff-49bf-a197-c20086acb536",
+              "optionText": "الرياضة"
+            },
+            {
+              "id": "0c0ed3ec-5674-4511-93f3-d8b28d75bd47",
+              "optionText": "القيادة"
+            },
+            {
+              "id": "6d206a94-d696-4b4f-8e26-e07581d5d3b6",
+              "optionText": "الرسم"
+            },
+            {
+              "id": "9970505e-7670-408b-9618-f73e5306f48b",
+              "optionText": "لا يوجد"
+            }
+          ]
+        },
+        {
+          "id": "9a449052-e9ac-4538-abfd-8b05c3b471f5",
+          "text": "هل ترغب في إضافة أي ملاحظات أخرى عن طفلك؟",
+          "questionType": "OpenText",
+          "orderIndex": 3,
+          "isRequired": false,
+          "options": []
+        }
+      ]
+    }
+  ]
+}
