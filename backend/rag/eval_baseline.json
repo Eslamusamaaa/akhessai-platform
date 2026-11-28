@@ -1,12 +1,12 @@
 {
   "model": "openrouter:baai/bge-m3",
   "store": "memory",
-  "corpus_docs": 466,
+  "corpus_docs": 472,
   "overall": {
     "n": 48,
     "recall@6": 0.8385,
     "mrr": 0.9323,
-    "precision@6": 0.7882
+    "precision@6": 0.7951
   },
   "by_kind": {
     "dialect": {
@@ -19,7 +19,7 @@
       "n": 21,
       "recall@6": 0.8968,
       "mrr": 0.9762,
-      "precision@6": 0.881
+      "precision@6": 0.8889
     },
     "profile": {
       "n": 13,
@@ -31,7 +31,7 @@
       "n": 9,
       "recall@6": 0.8889,
       "mrr": 0.9444,
-      "precision@6": 0.7778
+      "precision@6": 0.7963
     }
   },
   "by_domain": {
@@ -99,7 +99,7 @@
       "n": 4,
       "recall@6": 0.9167,
       "mrr": 1.0,
-      "precision@6": 0.75
+      "precision@6": 0.8333
     },
     "proprioceptive": {
       "n": 2,
