@@ -295,3 +295,15 @@ def test_demand_report_is_read_only_and_ranked():
     assert dem["per_specialty"]["autism"] == 20
     q = dr.writing_queue(vc.load_jsonl(pipeline.CORPUS_PATH), bank, triggers)
     assert [c["questions"] for c in q] == sorted((c["questions"] for c in q), reverse=True)
+
+
+def test_cover_domains_gives_every_listed_domain_a_document():
+    cover_domains, build_report_query = pipeline.cover_domains, pipeline.build_report_query
+    rows = [{"id": i, "domain_tag": d, "score": 1 - i / 100}
+            for i, d in enumerate(["a", "a", "a", "a", "b", "a", "a", "c", "b"])]
+    got = cover_domains(rows, ["c", "b", "a"], 6)
+    assert len(got) == 6 and {r["domain_tag"] for r in got} == {"a", "b", "c"}
+    assert [r["id"] for r in got] == sorted(r["id"] for r in got)          # still in score order
+    assert [r["id"] for r in cover_domains(rows, ["a"], 6)] == [0, 1, 2, 3, 4, 5]  # one domain: plain top-k
+    assert cover_domains(rows, ["z", "b"], 3)[-1]["id"] == 4               # missing domain is skipped
+    assert build_report_query(["autism", "adhd"], ["attention"]) == "أهداف وتوصيات وخطط علاجية لـ autism, adhd"

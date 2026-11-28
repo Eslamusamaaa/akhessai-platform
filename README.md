@@ -138,7 +138,7 @@ This is intentionally **not** ML — every decision is a readable threshold in Y
 | Retrieval (`search_guidelines`) | [`backend/rag/pipeline.py`](backend/rag/pipeline.py) |
 | Corpus (text) | [`backend/rag_data/documents/corpus.jsonl`](backend/rag_data/documents/corpus.jsonl) |
 | Vectors (versioned copy) | [`backend/rag_data/embeddings/`](backend/rag_data/embeddings/) — see [`backend/rag_data/README.md`](backend/rag_data/README.md) |
-| Integration guide for another backend (C#/.NET, Flutter) | [`backend/rag_data/INTEGRATION.md`](backend/rag_data/INTEGRATION.md) |
+| Full integration guide for another backend (C#/.NET) and app (Flutter): questions, scoring, retrieval, prompt, keys | [`backend/rag_data/INTEGRATION.md`](backend/rag_data/INTEGRATION.md) |
 | Vector store | Neon Postgres + pgvector, table `rag_documents` ([`backend/rag/schema.sql`](backend/rag/schema.sql)) |
 | Loader | [`backend/rag/ingest.py`](backend/rag/ingest.py) |
 | Quality tooling | `validate_corpus.py`, `dedup_check.py`, `coverage_report.py`, `demand_report.py`, `evaluate.py` in [`backend/rag/`](backend/rag/) |
@@ -180,12 +180,13 @@ torch, in the deployed function. Chosen by a measured bake-off on 48 Arabic quer
 switches to in-process sentence-transformers for offline experiments
 (`pip install -r requirements-local.txt`).
 
-**Retrieval flow** (unchanged semantics):
+**Retrieval flow:**
 
-1. **Filter** by the child's active specialties, age band (`any` always passes) and elevated domains.
+1. **Filter** by the child's active specialties, age band (`any` always passes) and elevated domains (level ≥ 3).
 2. **Embed** the query (`baai/bge-m3` via OpenRouter).
 3. **Score** by cosine similarity, +0.05 for `goals` / `strategy` documents.
-4. **Return** the top 6 to the report generator.
+4. **Cover every elevated domain:** with two or more elevated domains, each one (most severe first) gets its best document before the remaining slots are filled by score (`cover_domains`). Over 101 simulated report profiles this raised "every elevated domain has a document" from 89% to 96%, with no change on the 48-query evaluation set.
+5. **Return** the top 6 to the report generator.
 
 All of it is one SQL query against `rag_documents`. Fallbacks: if the embeddings API fails, Postgres
 Arabic full-text search; if the database is unreachable or `RAG_DATABASE_URL` is not Postgres,
@@ -209,7 +210,7 @@ python -m rag.parity_check           # pgvector results == in-memory results
 
 - **Model:** `@cf/openai/gpt-oss-120b` on **Cloudflare Workers AI**, through its OpenAI-compatible endpoint `POST https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions` (`Authorization: Bearer {CLOUDFLARE_API_TOKEN}`). Chosen by a comparison on a real report prompt: valid JSON in every run, about 20–30 s per report, detailed Arabic with measurable goals. If it errors or its output fails the schema, `@cf/mistralai/mistral-small-3.1-24b-instruct` (about 15 s) is tried, then — only if `OPENROUTER_API_KEY` is set — `google/gemini-2.5-flash` on OpenRouter. `LLM_PROVIDER=openrouter` switches back to OpenRouter entirely. Settings: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_FALLBACK_MODEL`, `LLM_TIMEOUT_SECONDS` (default 90).
 - **PHI redaction:** before any specialist note reaches the LLM, `redact_phi()` strips phone numbers, email addresses, calendar dates, and a curated list of common Arabic first names, replacing them with placeholders.
-- **Prompt structure:** a fixed system prompt (identity, 5 hard rules, a "think before you write" method, and the exact JSON schema) plus a dynamically assembled user prompt: anonymized case header → domain scores with severity labels → strengths → differential-diagnosis hints (only injected when specialties overlap, e.g. autism + ADHD) → redacted specialist notes → the 6 retrieved RAG documents.
+- **Prompt structure:** a fixed system prompt (identity, 9 hard rules, a "think before you write" method, and the exact JSON schema) plus a dynamically assembled user prompt: anonymized case header → domain scores with severity labels → strengths → differential-diagnosis hints (only injected when specialties overlap, e.g. autism + ADHD) → redacted specialist notes → the 6 retrieved RAG documents.
 - **Output contract:** a 10-field JSON object (`summary`, `differential_considerations`, `suggested_goals`, `intervention_plan`, `school_accommodations`, `home_program`, `suggested_referrals`, `strengths_summary`, `followup_goals`, `caveats`), validated with a Pydantic model before it's ever returned to the frontend.
 - **Failure handling:** `temperature=0.15` for clinical consistency; any request failure, timeout, or schema-validation failure returns a safe, clearly-labeled fallback draft instead of a partial or malformed report.
 
@@ -643,4 +644,4 @@ One detail that's easy to miss: a submitted answer's `points` value (0–100) is
 
 ### The LLM call needs zero Python, by the way
 
-[`llm/client.py`](backend/llm/client.py)'s `generate_report_draft()` is a single `POST` to Cloudflare Workers AI's OpenAI-compatible endpoint `https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions` with a JSON body (`model: "@cf/openai/gpt-oss-120b"`, `messages`, `temperature: 0.15`, `max_tokens: 4000`, `response_format: {"type": "json_object"}`) and a Bearer `CLOUDFLARE_API_TOKEN` header — see the exact request shape in the file. This part you genuinely can reimplement directly in C# with `HttpClient` if you'd rather not run it through the Python service at all; just copy `_SYSTEM_TEMPLATE` and the JSON schema fields verbatim (they're the actual clinical content — the 5 hard rules, the output contract) so the prompt behavior doesn't drift from what's already been tested.
+[`llm/client.py`](backend/llm/client.py)'s `generate_report_draft()` is a single `POST` to Cloudflare Workers AI's OpenAI-compatible endpoint `https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions` with a JSON body (`model: "@cf/openai/gpt-oss-120b"`, `messages`, `temperature: 0.15`, `max_tokens: 4000`, `response_format: {"type": "json_object"}`) and a Bearer `CLOUDFLARE_API_TOKEN` header — see the exact request shape in the file. This part you genuinely can reimplement directly in C# with `HttpClient` if you'd rather not run it through the Python service at all; just copy `_SYSTEM_TEMPLATE` and the JSON schema fields verbatim (they're the actual clinical content — the 9 hard rules, the output contract) so the prompt behavior doesn't drift from what's already been tested.

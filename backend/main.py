@@ -18,7 +18,7 @@ import security
 from config import settings, IS_DEV
 from questions.resolver import QUESTION_BANK, get_next_question
 from rules.evaluator import evaluate_rules
-from rag.pipeline import rag_client
+from rag.pipeline import rag_client, build_report_query
 from llm.client import generate_report_draft
 
 # Create DB tables on startup
@@ -682,15 +682,18 @@ def trigger_report_draft(
     eval_results = evaluate_rules(session, responses)
     
     # Find elevated domains to filter RAG (e.g. concern >= 40.0)
-    elevated_domains = [domain for domain, data in eval_results["severity_levels"].items() if data["level"] >= 3]
-    
-    # 2. Query Qdrant RAG system
-    # Combine active specialties and query words
+    # Most severe first: drives both the query text and which domains get a document first.
+    elevated_domains = sorted(
+        (d for d, data in eval_results["severity_levels"].items() if data["level"] >= 3),
+        key=lambda d: -eval_results["severity_levels"][d]["score"],
+    )
+
+    # 2. Retrieve guidelines (pgvector on Neon, in-memory fallback)
     rag_docs = rag_client.search_guidelines(
         specialties=eval_results["active_specialties"],
         domains=elevated_domains,
         age_band=session.age_band,
-        query=f"أهداف وتوصيات وخطط علاجية لـ {', '.join(eval_results['active_specialties'])}",
+        query=build_report_query(eval_results["active_specialties"], elevated_domains),
         limit=6
     )
     

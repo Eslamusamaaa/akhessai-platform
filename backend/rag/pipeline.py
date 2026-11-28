@@ -321,13 +321,23 @@ class VectorStoreClient:
         query: str,
         limit: int = 6,
     ) -> List[Dict[str, Any]]:
-        """Return top-k relevant guidelines; falls back to in-memory if pgvector fails."""
+        """Return top-k relevant guidelines; falls back to in-memory if pgvector fails.
+
+        When several domains are given, every domain gets at least one document (its best-scoring
+        one, in the order the domains are listed) before the remaining slots are filled by score —
+        see cover_domains(). Callers list domains most severe first.
+        """
+        domains = list(domains or [])
+        pool = limit if len(domains) < 2 else max(limit * 5, 30)
+        rows = None
         if self.store == "pgvector":
             try:
-                return self._search_pgvector(specialties, domains, age_band, query, limit)
+                rows = self._search_pgvector(specialties, domains, age_band, query, pool)
             except Exception as e:
                 print(f"[RAG] pgvector search failed -> in-memory: {e}")
-        return self._search_in_memory(specialties, domains, age_band, query, limit)
+        if rows is None:
+            rows = self._search_in_memory(specialties, domains, age_band, query, pool)
+        return cover_domains(rows, domains, limit)
 
     def _search_pgvector(
         self,
@@ -433,6 +443,40 @@ class VectorStoreClient:
             }
             for d, s in scored[:limit]
         ]
+
+
+REPORT_QUERY_PREFIX = "أهداف وتوصيات وخطط علاجية لـ "
+
+
+def build_report_query(specialties: List[str], domains: List[str] = None) -> str:
+    """Query text for a report: the fixed prefix + the active specialties.
+
+    Domain names are deliberately not added: measured on the 13 report-profile queries, naming the
+    domains pulls definition (glossary) documents in place of goals/strategy ones (Precision@6
+    0.72 -> 0.58). Domain coverage is handled by cover_domains() instead."""
+    return REPORT_QUERY_PREFIX + ", ".join(specialties or [])
+
+
+def cover_domains(rows: List[Dict[str, Any]], domains: List[str], limit: int) -> List[Dict[str, Any]]:
+    """Pick `limit` rows from `rows` (sorted by score, best first) so each listed domain gets its
+    best row first (domains in the given order, while slots remain), then fill by score.
+    Output keeps score order. With fewer than two domains this is plain top-k."""
+    if len(domains) < 2:
+        return rows[:limit]
+    chosen: List[int] = []
+    for dom in domains:
+        if len(chosen) >= limit:
+            break
+        for i, r in enumerate(rows):
+            if i not in chosen and r.get("domain_tag") == dom:
+                chosen.append(i)
+                break
+    for i in range(len(rows)):
+        if len(chosen) >= limit:
+            break
+        if i not in chosen:
+            chosen.append(i)
+    return [rows[i] for i in sorted(chosen)]
 
 
 rag_client = VectorStoreClient()

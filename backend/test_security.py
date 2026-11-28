@@ -12,6 +12,7 @@ os.environ["DEMO_PASSWORD"] = "a-long-demo-password-1"
 
 rag_stub = types.ModuleType("rag.pipeline")
 rag_stub.rag_client = types.SimpleNamespace(search=lambda *a, **k: [])
+rag_stub.build_report_query = lambda specialties, domains=None: ""
 sys.modules["rag"] = types.ModuleType("rag")
 sys.modules["rag.pipeline"] = rag_stub
 

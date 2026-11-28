@@ -4,5 +4,6 @@
     "main.py": {
       "excludeFiles": "{venv/**,__pycache__/**,**/__pycache__/**,.pytest_cache/**,rules/test_evaluator.py,test_security.py,conftest.py,*.db,*.db-*,.env}"
     }
-  }
+  },
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ."
 }
