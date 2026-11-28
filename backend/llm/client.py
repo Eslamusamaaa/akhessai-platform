@@ -1,7 +1,7 @@
 import re
 import json
 import requests
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Optional, Tuple
 from pydantic import BaseModel, Field
 from config import settings
 
@@ -100,6 +100,7 @@ _SYSTEM_TEMPLATE = """\
 7. **لا تفترض بلدًا أو جهة رسمية أو نظامًا صحيًا أو تعليميًا بعينه** لم يرد في البيانات؛ استخدم مسميات عامة مثل "خدمات التدخل المبكر المتاحة محليًا".
 8. **اكتب بالعربية فقط**: لا كلمات ولا اختصارات إنجليزية إطلاقًا، ولا بين أقواس، حتى لو وردت في الإرشادات المرجعية؛ اكتب المقابل العربي كاملًا، مثل: اضطراب فرط الحركة وتشتت الانتباه (لا ADHD)، اضطراب طيف التوحد (لا ASD)، تحليل السلوك التطبيقي (لا ABA)، التواصل المعزز والبديل (لا AAC)، أخصائي النطق واللغة.
 9. **مفاتيح خطة التدخل (intervention_plan)** هي أسماء التخصصات العلاجية المطلوبة فعلًا للمجالات ذات المستوى 3 فأعلى (مثل: التخاطب، التدخل السلوكي، التربية الخاصة والدعم الأكاديمي، العلاج الوظيفي، الدعم النفسي)، ولا تُضف تخصصًا لا يقابله مجال مرتفع.
+10. **ملاحظة الأخصائي المباشرة** (إن وُجدت) مصدر مستقل لا يغيّر الدرجات ولا المستويات. كل بند مُقيَّم معه حكم جاهز (متوافق / متعارض / متوسط) محسوب مسبقًا — اعتمد عليه ولا تُعِد تفسير المقياس (في الملاحظة 1 = ضعيف أي قلق، بعكس الاستبيان). اذكر البنود «المتعارضة» صراحة في الاعتبارات التفريقية والتحفظات مع اقتراح التحقق منها، ولا تبنِ إحالة على مجال يتعارض فيه تقييم الأخصائي دون ذكر التعارض، واستخدم البنود «المتوافقة» لتقوية الاستنتاج. البنود غير المُقيَّمة لا تُستخدم ولا تُعد نقصًا يُذكر.
 
 ## المنهج المطلوب (فكر خطوة بخطوة قبل الكتابة)
 أ. راجع الدرجات حسب الشدة وحدد المجالات الأكثر تأثيرًا.
@@ -160,6 +161,53 @@ def _get_differential_hint(specialties: List[str]) -> str:
     return "\n".join(hints) if hints else ""
 
 
+# Clinical observation items (1 = very poor .. 5 = excellent) and the domain each one informs.
+OBSERVATION_LABELS_AR = {
+    "eye_contact":          ("التواصل البصري واستمراريته", "social_communication"),
+    "response_to_name":     ("الاستجابة عند سماع الاسم", "social_communication"),
+    "joint_attention":      ("الانتباه المشترك ومشاركة التركيز", "social_communication"),
+    "social_reciprocity":   ("التفاعل الاجتماعي المتبادل", "social_communication"),
+    "expressive_language":  ("القدرة التعبيرية واللغوية النطقية", "expressive_language"),
+    "receptive_language":   ("القدرة الاستقبالية وفهم التوجيهات", "receptive_language"),
+    "attention":            ("التركيز والاستمرار في المهام", "attention"),
+    "hyperactivity":        ("تنظيم الحركة والتململ الحركي", "hyperactivity"),
+    "sensory_reactivity":   ("التحمل للمثيرات الحسية", "sensory_reactivity"),
+    "emotional_regulation": ("التحكم الانفعالي وتنظيم الغضب", "emotional_regulation"),
+}
+_RATING_AR = {1: "ضعيف جدًا", 2: "ضعيف", 3: "متوسط", 4: "جيد", 5: "ممتاز"}
+
+
+def format_observation(observation: Optional[Dict[str, Any]], domain_scores: Dict[str, Any]) -> str:
+    """Arabic lines for the specialist's 1-5 ratings next to the related domain's questionnaire score."""
+    if not observation:
+        return "لم تُسجَّل تقييمات رقمية للملاحظة المباشرة."
+    lines = []
+    for key, (label, domain) in OBSERVATION_LABELS_AR.items():
+        val = observation.get(key)
+        detail = domain_scores.get(domain) if isinstance(domain_scores, dict) else None
+        has_score = isinstance(detail, dict) and "score" in detail
+        dom = (f" — مجال {detail.get('domain_ar', domain)} في الاستبيان: {detail['score']}/100 (Level {detail['level']})"
+               if has_score else "")
+        if val not in _RATING_AR:
+            lines.append(f"• {label}: لم يُقيَّم{dom}")
+            continue
+        verdict = ""
+        if has_score:
+            level = detail["level"]
+            if val <= 2 and level >= 3:
+                verdict = " ← متوافق: الأخصائي لاحظ ضعفًا والمجال مرتفع في الاستبيان"
+            elif val >= 4 and level <= 2:
+                verdict = " ← متوافق: الأخصائي لاحظ أداءً جيدًا والمجال منخفض في الاستبيان"
+            elif val >= 4 and level >= 3:
+                verdict = " ← متعارض: الأخصائي لاحظ أداءً جيدًا رغم ارتفاع المجال في الاستبيان"
+            elif val <= 2 and level <= 2:
+                verdict = " ← متعارض: الأخصائي لاحظ ضعفًا رغم انخفاض المجال في الاستبيان"
+            else:
+                verdict = " ← تقييم متوسط لا يؤكد ولا ينفي"
+        lines.append(f"• {label}: {val}/5 ({_RATING_AR[val]}){dom}{verdict}")
+    return "\n".join(lines)
+
+
 def build_prompt(
     child_id_redacted: str,
     age_band: str,
@@ -171,6 +219,7 @@ def build_prompt(
     rag_context: List[Dict[str, Any]],
     strengths: List[Dict[str, Any]] = None,
     active_specialties: List[str] = None,
+    observation: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str]:
     """Assemble system + user prompts with differential hints and strengths profile."""
 
@@ -238,6 +287,10 @@ def build_prompt(
             if differential_hint else ""
         ) +
         "\n\n═══════════════════════════════════════════════════\n"
+        "ملاحظة الأخصائي المباشرة (1 = ضعيف جدًا أي قلق مرتفع، 5 = ممتاز أي لا قلق؛ عكس اتجاه درجات الاستبيان)\n"
+        "═══════════════════════════════════════════════════\n"
+        + format_observation(observation, domain_scores) +
+        "\n\n═══════════════════════════════════════════════════\n"
         "ملاحظات الأخصائي السريرية (منقحة)\n"
         "═══════════════════════════════════════════════════\n"
         f"{specialist_notes_redacted or 'لا توجد ملاحظات إضافية.'}\n\n"
@@ -265,6 +318,7 @@ def generate_report_draft(
     rag_context: List[Dict[str, Any]],
     strengths: List[Dict[str, Any]] = None,
     active_specialties: List[str] = None,
+    observation: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Calls the configured LLM provider (Cloudflare Workers AI or OpenRouter) with full clinical
@@ -285,6 +339,7 @@ def generate_report_draft(
         rag_context=rag_context,
         strengths=strengths or [],
         active_specialties=active_specialties or [],
+        observation=observation,
     )
 
     fallback = {

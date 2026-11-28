@@ -116,16 +116,16 @@ export const ClinicianPortal: React.FC<ClinicianPortalProps> = ({
   const [approvingReport, setApprovingReport] = useState(false);
 
   // Observation form state
-  const [eyeContact, setEyeContact] = useState(3);
-  const [responseToName, setResponseToName] = useState(3);
-  const [jointAttention, setJointAttention] = useState(3);
-  const [socialReciprocity, setSocialReciprocity] = useState(3);
-  const [expressiveLanguage, setExpressiveLanguage] = useState(3);
-  const [receptiveLanguage, setReceptiveLanguage] = useState(3);
-  const [attention, setAttention] = useState(3);
-  const [hyperactivity, setHyperactivity] = useState(3);
-  const [sensoryReactivity, setSensoryReactivity] = useState(3);
-  const [emotionalRegulation, setEmotionalRegulation] = useState(3);
+  const [eyeContact, setEyeContact] = useState<number | null>(null);
+  const [responseToName, setResponseToName] = useState<number | null>(null);
+  const [jointAttention, setJointAttention] = useState<number | null>(null);
+  const [socialReciprocity, setSocialReciprocity] = useState<number | null>(null);
+  const [expressiveLanguage, setExpressiveLanguage] = useState<number | null>(null);
+  const [receptiveLanguage, setReceptiveLanguage] = useState<number | null>(null);
+  const [attention, setAttention] = useState<number | null>(null);
+  const [hyperactivity, setHyperactivity] = useState<number | null>(null);
+  const [sensoryReactivity, setSensoryReactivity] = useState<number | null>(null);
+  const [emotionalRegulation, setEmotionalRegulation] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
 
   // Report state
@@ -346,7 +346,7 @@ export const ClinicianPortal: React.FC<ClinicianPortalProps> = ({
               {isCompleted ? "الملاحظات السريرية المرصودة" : "١. رصد الملاحظة السريرية والتقييم السلوكي"}
             </h3>
             <p className="text-xs text-slate-400 font-medium mt-1">
-              مقياس من 1 (ضعيف جداً) إلى 5 (ممتاز)
+              مقياس من 1 (ضعيف جداً) إلى 5 (ممتاز) — اترك البند دون اختيار إذا لم تلاحظه، واضغط الرقم المختار مرة أخرى لإلغائه
             </p>
           </div>
           <form onSubmit={handleSubmitObservation} className="p-6 md:p-8 space-y-8">
@@ -364,14 +364,17 @@ export const ClinicianPortal: React.FC<ClinicianPortalProps> = ({
                 { label: "التحكم الانفعالي وتنظيم الغضب", value: emotionalRegulation, setter: setEmotionalRegulation },
               ].map((dim, i) => (
                 <div key={i} className="flex flex-col justify-between p-4 bg-slate-50/50 border border-slate-100 rounded-xl">
-                  <span className="text-sm font-bold text-slate-700 mb-3">{dim.label}</span>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-sm font-bold text-slate-700">{dim.label}</span>
+                    {dim.value === null && <span className="text-xs text-slate-400">لم يُقيَّم</span>}
+                  </div>
                   <div className="flex gap-2">
                     {[1, 2, 3, 4, 5].map((val) => (
                       <button
                         key={val}
                         type="button"
                         disabled={isCompleted || session.status === "drafting"}
-                        onClick={() => dim.setter(val)}
+                        onClick={() => dim.setter(dim.value === val ? null : val)}
                         className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all duration-150 ${
                           dim.value === val
                             ? "bg-brand-500 text-white shadow-sm"

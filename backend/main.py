@@ -88,17 +88,24 @@ class QuestionResponse(BaseModel):
     selected_options: List[str]
 
 class ClinicalObservationCreate(BaseModel):
-    eye_contact: int = Field(..., ge=1, le=5)
-    response_to_name: int = Field(..., ge=1, le=5)
-    joint_attention: int = Field(..., ge=1, le=5)
-    social_reciprocity: int = Field(..., ge=1, le=5)
-    expressive_language: int = Field(..., ge=1, le=5)
-    receptive_language: int = Field(..., ge=1, le=5)
-    attention: int = Field(..., ge=1, le=5)
-    hyperactivity: int = Field(..., ge=1, le=5)
-    sensory_reactivity: int = Field(..., ge=1, le=5)
-    emotional_regulation: int = Field(..., ge=1, le=5)
+    # 1 (very poor) .. 5 (excellent); None = not rated. Stored as 0 (columns are NOT NULL).
+    eye_contact: Optional[int] = Field(None, ge=1, le=5)
+    response_to_name: Optional[int] = Field(None, ge=1, le=5)
+    joint_attention: Optional[int] = Field(None, ge=1, le=5)
+    social_reciprocity: Optional[int] = Field(None, ge=1, le=5)
+    expressive_language: Optional[int] = Field(None, ge=1, le=5)
+    receptive_language: Optional[int] = Field(None, ge=1, le=5)
+    attention: Optional[int] = Field(None, ge=1, le=5)
+    hyperactivity: Optional[int] = Field(None, ge=1, le=5)
+    sensory_reactivity: Optional[int] = Field(None, ge=1, le=5)
+    emotional_regulation: Optional[int] = Field(None, ge=1, le=5)
     notes: Optional[str] = ""
+
+OBSERVATION_ITEMS = ("eye_contact", "response_to_name", "joint_attention", "social_reciprocity", "expressive_language", "receptive_language", "attention", "hyperactivity", "sensory_reactivity", "emotional_regulation")
+
+def _obs_ratings(obs) -> Dict[str, Optional[int]]:
+    """The ten observation ratings, with 0 (stored for 'not rated') returned as None."""
+    return {k: (getattr(obs, k) or None) for k in OBSERVATION_ITEMS}
 
 class ReportApproval(BaseModel):
     executive_summary: str
@@ -600,36 +607,13 @@ def submit_observation(
         
     # Check if observation exists
     obs = db.query(models.ClinicalObservation).filter(models.ClinicalObservation.session_id == session_id).first()
-    if obs:
-        obs.eye_contact = obs_data.eye_contact
-        obs.response_to_name = obs_data.response_to_name
-        obs.joint_attention = obs_data.joint_attention
-        obs.social_reciprocity = obs_data.social_reciprocity
-        obs.expressive_language = obs_data.expressive_language
-        obs.receptive_language = obs_data.receptive_language
-        obs.attention = obs_data.attention
-        obs.hyperactivity = obs_data.hyperactivity
-        obs.sensory_reactivity = obs_data.sensory_reactivity
-        obs.emotional_regulation = obs_data.emotional_regulation
-        obs.notes = obs_data.notes
-        obs.specialist_id = user.id
-    else:
-        obs = models.ClinicalObservation(
-            session_id=session_id,
-            specialist_id=user.id,
-            eye_contact=obs_data.eye_contact,
-            response_to_name=obs_data.response_to_name,
-            joint_attention=obs_data.joint_attention,
-            social_reciprocity=obs_data.social_reciprocity,
-            expressive_language=obs_data.expressive_language,
-            receptive_language=obs_data.receptive_language,
-            attention=obs_data.attention,
-            hyperactivity=obs_data.hyperactivity,
-            sensory_reactivity=obs_data.sensory_reactivity,
-            emotional_regulation=obs_data.emotional_regulation
-        )
-        obs.notes = obs_data.notes
+    if not obs:
+        obs = models.ClinicalObservation(session_id=session_id, specialist_id=user.id)
         db.add(obs)
+    for item in OBSERVATION_ITEMS:
+        setattr(obs, item, getattr(obs_data, item) or 0)   # 0 = not rated
+    obs.notes = obs_data.notes
+    obs.specialist_id = user.id
         
     # Advance session status to drafting
     session.status = "drafting"
@@ -649,19 +633,7 @@ def get_observation(
     if not obs:
         raise HTTPException(status_code=404, detail="لم يتم ملء نموذج الملاحظة السريرية بعد")
         
-    return {
-        "eye_contact": obs.eye_contact,
-        "response_to_name": obs.response_to_name,
-        "joint_attention": obs.joint_attention,
-        "social_reciprocity": obs.social_reciprocity,
-        "expressive_language": obs.expressive_language,
-        "receptive_language": obs.receptive_language,
-        "attention": obs.attention,
-        "hyperactivity": obs.hyperactivity,
-        "sensory_reactivity": obs.sensory_reactivity,
-        "emotional_regulation": obs.emotional_regulation,
-        "notes": obs.notes
-    }
+    return {**_obs_ratings(obs), "notes": obs.notes}
 
 # --- LLM Report & RAG Endpoints ---
 
@@ -716,6 +688,7 @@ def trigger_report_draft(
         rag_context=rag_docs,
         strengths=eval_results.get("strengths", []),
         active_specialties=eval_results.get("active_specialties", []),
+        observation=_obs_ratings(obs) if obs else None,
     )
     
     # 4. Check if DraftReport already exists

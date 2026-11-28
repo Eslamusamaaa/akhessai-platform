@@ -83,9 +83,11 @@ none, advance: `parent` → `teacher` (status `specialized_screening`) → `spec
 `clinical_observation`). Saving the clinical observation sets status `drafting`; approving the report
 sets `completed`. Only the role matching `current_informant` may answer (otherwise HTTP 403).
 
-The clinical observation form stores ten 1–5 ratings and free-text notes. **Only the notes are used
-downstream** (redacted, in the prompt); the ten ratings are stored for the specialist's record but are
-not part of the scoring or the prompt in this version.
+The clinical observation form has ten items rated 1 (very poor) to 5 (excellent) — or left **unrated** — and
+free-text notes. The API accepts `null` for an unrated item; it is stored as `0` (the columns are NOT NULL)
+and returned as `null`. The ratings do **not** change the scores or levels (those stay fully rule-based);
+they go into the report prompt next to the related domain's questionnaire score, with a verdict computed
+in code (section 6.2), and the notes go in after PHI redaction.
 
 ## 3. Changing the questions
 
@@ -233,11 +235,11 @@ When the corpus changes in this repository, both files change together; upsert r
 
 ### 6.1 System prompt
 
-Copy `_SYSTEM_TEMPLATE` from `backend/llm/client.py` **verbatim** (Arabic). It holds the role, 9 hard
+Copy `_SYSTEM_TEMPLATE` from `backend/llm/client.py` **verbatim** (Arabic). It holds the role, 10 hard
 rules (no standalone diagnosis; no invented numbers; "needs more information" instead of guessing;
 differential analysis; strengths; recommendations, goals and referrals only for level ≥ 3 domains; no
 assumed country or institution; Arabic only, no English terms or acronyms; intervention-plan keys are the
-needed therapy specialties), a step-by-step method, and the JSON output schema.
+needed therapy specialties; use the observation verdicts and state every «متعارض» item), a step-by-step method, and the JSON output schema.
 
 ### 6.2 User prompt (`build_prompt`)
 
@@ -249,10 +251,17 @@ Assemble, in this order, with the same Arabic headings as `build_prompt`:
 3. the intervention intensity line for the highest level (`_SEVERITY_GUIDANCE`, levels 1–5);
 4. strengths (`• {domain_ar}: {score}/100`), or the fixed "no clear strengths" sentence;
 5. a differential-diagnosis hint when specialties overlap (`_DIFFERENTIAL_HINTS`, e.g. autism + adhd);
-6. the specialist's notes after `redact_phi` (phone numbers, e-mails, dates and a list of common Arabic
+6. the specialist's direct observation (`format_observation`): one line per item — Arabic label, rating
+   `n/5` with its Arabic word or «لم يُقيَّم», the related domain's questionnaire score and level, and a
+   verdict computed in code: rating 1–2 with domain level ≥ 3, or 4–5 with level ≤ 2 → «متوافق» (agrees);
+   4–5 with level ≥ 3, or 1–2 with level ≤ 2 → «متعارض» (contradicts); 3 → «متوسط» (neutral). Items map to
+   domains: eye contact, response to name, joint attention, social reciprocity → social_communication;
+   expressive / receptive language, attention, hyperactivity, sensory tolerance, emotional control → the
+   domain of the same name (`OBSERVATION_LABELS_AR`);
+7. the specialist's notes after `redact_phi` (phone numbers, e-mails, dates and a list of common Arabic
    first names are replaced by placeholders);
-7. the 6 retrieved documents: `[وثيقة n] {title} ({category})` + content;
-8. the closing instruction to answer with JSON only.
+8. the 6 retrieved documents: `[وثيقة n] {title} ({category})` + content;
+9. the closing instruction to answer with JSON only.
 
 ### 6.3 The LLM call (server side)
 
