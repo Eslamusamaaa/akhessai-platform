@@ -348,3 +348,8 @@ answers the query): `overall n=48 Recall@6=0.8458 MRR=0.9323 Precision@6=0.8056`
 
 New source UK Department for Education, Help for early years providers (Open Government Licence): listening and understanding, emotion coaching, key person and settling in, language-rich environment (all preschool teacher). Dropped core-strength doc (displaced a vestibular result). Precision 0.809. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
 answers the query): `overall n=48 Recall@6=0.8469 MRR=0.9323 Precision@6=0.8090`. Baseline re-recorded. Coverage: Gap list (5 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=125 (26%), parent=207 (43%), specialist=60 (12%), teacher=88 (18%).
+
+## Corpus batch 41 (486 docs)
+
+UK DfE Help for early years providers (OGL v3), preschool teacher: co-regulation and mental health, quality adult-child interactions, phonological awareness before reading, numbers in context, mark making before writing, screen-use limits. No per-query top-6 change. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
+answers the query): `overall n=48 Recall@6=0.8469 MRR=0.9323 Precision@6=0.8090`. Baseline re-recorded. Coverage: Gap list (5 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=125 (26%), parent=207 (43%), specialist=60 (12%), teacher=94 (19%).
