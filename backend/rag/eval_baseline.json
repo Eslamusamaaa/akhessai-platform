@@ -1,7 +1,7 @@
 {
   "model": "openrouter:baai/bge-m3",
   "store": "memory",
-  "corpus_docs": 451,
+  "corpus_docs": 455,
   "overall": {
     "n": 48,
     "recall@6": 0.842,
