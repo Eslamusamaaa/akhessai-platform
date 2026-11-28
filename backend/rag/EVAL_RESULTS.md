@@ -323,3 +323,8 @@ answers the query): `overall n=48 Recall@6=0.8420 MRR=0.9323 Precision@6=0.7882`
 
 Understood.org: classroom accommodations for executive function (teacher) and for sensory processing (teacher), flexible thinking with games (parent), executive-function test battery overview (specialist). Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
 answers the query): `overall n=48 Recall@6=0.8420 MRR=0.9323 Precision@6=0.7882`. Baseline re-recorded. Coverage: Gap list (9 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=124 (27%), parent=199 (44%), specialist=50 (11%), teacher=82 (18%).
+
+## Corpus batch 36 (458 docs)
+
+Pennine Care NHS OT pre-referral advice: vestibular over- vs under-responsive signs (all audiences) and school vestibular accommodations (teacher); Royal Wolverhampton NHS: calming a sensitive young child's nervous system. Per-query: one-for-one swaps only; recall dip is label growth. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
+answers the query): `overall n=48 Recall@6=0.8385 MRR=0.9323 Precision@6=0.7882`. Baseline re-recorded. Coverage: Gap list (8 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=125 (27%), parent=200 (44%), specialist=50 (11%), teacher=83 (18%).
