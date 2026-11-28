@@ -267,10 +267,17 @@ def test_dedup_flags_handmade_near_duplicate_with_real_model():
 
 def test_coverage_report_lists_known_gaps():
     recs, bank = vc.load_jsonl(pipeline.CORPUS_PATH), cov.load_bank()
-    gap_cells = {(d, b, a) for (d, b, a), _, _ in cov.gaps(recs, bank)}
-    for dom in ("receptive_language", "impulsivity", "hyperactivity", "articulation",
-                "vestibular", "proprioceptive", "externalizing"):
-        assert any(d == dom for d, _, _ in gap_cells), dom
+    counts, touched = cov.doc_counts(recs), cov.question_cells(bank)
+    gaps = cov.gaps(recs, bank)
+    # every reported gap is a question-touched cell below the threshold, worst first ...
+    for cell, n_questions, n_docs in gaps:
+        assert touched[cell] == n_questions and counts.get(cell, 0) == n_docs < cov.MIN_DOCS
+    assert [g[1] for g in gaps] == sorted((g[1] for g in gaps), reverse=True)
+    # ... and every touched cell below the threshold is reported (none missed)
+    below = {c for c in touched if counts.get(c, 0) < cov.MIN_DOCS}
+    assert below == {g[0] for g in gaps}
+    # with an empty corpus, every touched cell is a gap
+    assert {g[0] for g in cov.gaps([], bank)} == set(touched)
     legacy = [r for r in recs if r.get("legacy")]
     assert cov.dedicated_audience_counts(legacy) == {"all": 120}   # legacy docs carry no audience
 

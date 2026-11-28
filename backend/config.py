@@ -61,7 +61,21 @@ class Settings:
     SEED_DEMO_USERS: bool = os.getenv("SEED_DEMO_USERS", "false").lower() == "true"
     DEMO_PASSWORD: str = os.getenv("DEMO_PASSWORD", "")
 
-    LLM_MODEL: str = os.getenv("LLM_MODEL", "google/gemini-2.5-flash")
+    # Report LLM: "cloudflare" (default; Workers AI, OpenAI-compatible endpoint) or "openrouter".
+    # Embeddings stay on OpenRouter either way (the stored document vectors are baai/bge-m3).
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "cloudflare").lower()
+    CLOUDFLARE_API_TOKEN: str = os.getenv("CLOUDFLARE_API_TOKEN", "")
+    CLOUDFLARE_ACCOUNT_ID: str = os.getenv("CLOUDFLARE_ACCOUNT_ID", "")
+    LLM_MODEL: str = os.getenv(
+        "LLM_MODEL",
+        "@cf/openai/gpt-oss-120b" if LLM_PROVIDER == "cloudflare" else "google/gemini-2.5-flash",
+    )
+    # Tried once if the main model errors or returns output that fails the schema; empty = no retry.
+    LLM_FALLBACK_MODEL: str = os.getenv(
+        "LLM_FALLBACK_MODEL",
+        "@cf/mistralai/mistral-small-3.1-24b-instruct" if LLM_PROVIDER == "cloudflare" else "",
+    )
+    LLM_TIMEOUT_SECONDS: int = int(os.getenv("LLM_TIMEOUT_SECONDS", "90"))
     # Embeddings: "openrouter" (default; API, no model weights on the server) or "local"
     # (sentence-transformers in-process, for offline bake-offs: pip install -r requirements-local.txt).
     EMBEDDING_PROVIDER: str = os.getenv("EMBEDDING_PROVIDER", "openrouter").lower()

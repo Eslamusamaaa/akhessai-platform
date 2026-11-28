@@ -1,7 +1,7 @@
 # Integrating the evaluator + RAG into another backend (C#/.NET, Flutter)
 
 Everything needed to run the assessment → retrieval → report flow outside this Python service.
-Nothing below depends on Vercel; all AI calls are plain HTTPS to OpenRouter.
+Nothing below depends on Vercel; all AI calls are plain HTTPS (embeddings: OpenRouter, report LLM: Cloudflare Workers AI).
 
 ## 1. What to copy
 
@@ -20,10 +20,11 @@ Nothing below depends on Vercel; all AI calls are plain HTTPS to OpenRouter.
 | Purpose | Endpoint | Model |
 |---|---|---|
 | Embeddings | `POST https://openrouter.ai/api/v1/embeddings` | `baai/bge-m3` |
-| Report LLM | `POST https://openrouter.ai/api/v1/chat/completions` | `google/gemini-2.5-flash` (`response_format: json_object`, `temperature: 0.15`) |
+| Report LLM | `POST https://api.cloudflare.com/client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/ai/v1/chat/completions` | `@cf/openai/gpt-oss-120b` (`response_format: json_object`, `temperature: 0.15`, `max_tokens: 4000`); fallback `@cf/mistralai/mistral-small-3.1-24b-instruct` |
 
-Both use the same OpenRouter key: `Authorization: Bearer <OPENROUTER_API_KEY>`.
-Keep the key on the server; never ship it inside the Flutter app.
+Embeddings use `Authorization: Bearer <OPENROUTER_API_KEY>`; the report LLM uses
+`Authorization: Bearer <CLOUDFLARE_API_TOKEN>` (OpenAI-compatible request and response shape).
+Keep both keys on the server; never ship them inside the Flutter app.
 
 Embedding request / response:
 
