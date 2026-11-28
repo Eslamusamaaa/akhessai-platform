@@ -48,7 +48,7 @@ A child goes through a multi-informant screening (parent, teacher, and licensed 
 
 1. Scores every domain with a transparent, auditable rule engine — no black-box scoring.
 2. Flags which of 6 clinical specialties are relevant, and how urgently (priority tiering).
-3. Retrieves the most relevant clinical guideline documents from a 120-document Arabic knowledge base via semantic vector search.
+3. Retrieves the 6 most relevant clinical guideline documents from a 500-document Arabic knowledge base (380 of them written from 206 named public sources) via semantic vector search.
 4. Feeds the scores, flags, and retrieved guidelines to an LLM, which drafts a structured clinical report (summary, differential considerations, SMART goals, intervention plan, school accommodations, home program, referrals, follow-up goals, caveats).
 5. Routes the draft to a licensed specialist for review, editing, and approval before it becomes an official record.
 
@@ -87,7 +87,7 @@ More screenshots, all roles, end to end: [`docs/walkthrough`](docs/walkthrough/R
 - **Frontend** — React 18 + TypeScript + Vite + Tailwind CSS, RTL-first layout, 4 role-scoped dashboards (parent, teacher, specialist, admin).
 - **Backend** — FastAPI (Python), stateless JWT auth, SQLAlchemy ORM (SQLite for local dev, PostgreSQL in Docker Compose).
 - **Rule Evaluator** — pure Python + a YAML rules config. No ML involved; every threshold and weight is inspectable and testable.
-- **RAG Pipeline** — `sentence-transformers` (`paraphrase-multilingual-MiniLM-L12-v2`, 384-dim) embeddings over a curated 120-document Arabic clinical corpus, stored in Postgres + pgvector (`rag_documents`, next to the relational data on Neon) with an in-memory cosine-similarity fallback when no Postgres RAG database is configured.
+- **RAG Pipeline** — `baai/bge-m3` embeddings (1024-dim, called through the OpenRouter embeddings API) over a curated 500-document Arabic clinical corpus, stored in Postgres + pgvector (`rag_documents`, next to the relational data on Neon) with an in-memory cosine-similarity fallback when no Postgres RAG database is configured.
 - **LLM Layer** — Google Gemini 2.5 Flash, called through OpenRouter, constrained to a strict JSON schema validated with Pydantic before it ever reaches the client.
 
 ---
@@ -143,12 +143,35 @@ This is intentionally **not** ML — every decision is a readable threshold in Y
 | Loader | [`backend/rag/ingest.py`](backend/rag/ingest.py) |
 | Quality tooling | `validate_corpus.py`, `dedup_check.py`, `coverage_report.py`, `demand_report.py`, `evaluate.py` in [`backend/rag/`](backend/rag/) |
 
-**Corpus:** Arabic clinical guideline documents tagged by specialty, domain (the 17 question-bank
-domains), age band, category (glossary / strategy / goals / referral) and audience (parent /
-teacher / specialist / all). The original 120 documents are kept as legacy records; every new
-document is written in original Arabic from a named source read live (CDC, NIH institutes, WHO,
-AAP, Saudi MOH, ...), with `source_name`, `source_url`, `license` and `accessed_at` on the record.
-Progress toward the 1,000-document target and the coverage gaps: `python -m rag.coverage_report`.
+**Corpus:** 500 Arabic clinical guideline documents, closed at 500. Each one is tagged by specialty,
+domain (the 17 question-bank domains), age band, category (glossary / strategy / goals / referral)
+and audience (parent / teacher / specialist / all). The original 120 documents are kept as legacy
+records; the other **380** are written as original Arabic text (no copied source text) from **206
+public pages on 28 websites**, each read live, with `source_name`, `source_url`, `license` and
+`accessed_at` on the record. Every source page is listed in
+[`backend/rag_data/SOURCES.md`](backend/rag_data/SOURCES.md).
+
+| | |
+|---|---|
+| By specialty | behaviour & emotional 123 · speech & language 96 · ADHD 95 · autism 70 · learning disabilities 61 · sensory processing 55 |
+| By audience | parent 208 · teacher 107 · specialist 60 · all audiences 125 |
+| By age band | 0–6: 156 · 6–18: 245 · any age: 99 |
+| By category | strategy 229 · glossary 152 · referral 97 · goals 22 |
+| Largest sources | ASHA 41 · AACAP Facts for Families 36 · CDC 35 · Child Mind Institute 34 · NHS 33 · Nemours KidsHealth 31 · Understood.org 30 · NIMH 28 · UK Department for Education (early years) 20 · NICHD 18 · Berkshire Healthcare NHS FT 15 · AAP HealthyChildren 14 · NIDCD 10 · WHO, National Autistic Society, NICE, Harvard Center on the Developing Child, Saudi MOH and several NHS trusts |
+
+No website supplies more than 15% of the corpus (largest: 8.2%).
+
+**How quality was kept while the corpus grew** (batch by batch, 43 batches, each one a merged PR):
+every new document had to pass `validate_corpus.py` (schema, source fields, 15% per-source cap) and
+`dedup_check.py` (no near-duplicates, cosine ≥ 0.97 rejected). Then the 48-query evaluation set was
+re-run and the top 6 results of every query were compared before and after the batch. A document
+that pushed a correct result out of the top 6 without being a correct answer itself was removed
+(more than a dozen documents were dropped this way, mostly general "hub" pages that crowd out specific ones).
+Final retrieval quality on the 48 Arabic queries (parent, teacher, specialist, clinical-observation
+and Egyptian/Gulf dialect questions): **Precision@6 0.809** (about 5 of the 6 documents handed to the
+report are about the child's exact problem), **MRR 0.932** (the first result is correct in about 93%
+of queries), Recall@6 0.847. Full history: [`backend/rag/EVAL_RESULTS.md`](backend/rag/EVAL_RESULTS.md).
+Coverage per domain × age band × audience: `python -m rag.coverage_report`.
 
 **Embeddings:** `baai/bge-m3` (1024 dims, multilingual, strong on Arabic) through the **OpenRouter
 embeddings API**, using the same `OPENROUTER_API_KEY` as the report LLM — no model weights, no
@@ -257,8 +280,10 @@ akhessai-platform/
 │   │   ├── evaluate.py       # Recall@6 / MRR gate; eval_set.jsonl, EVAL_RESULTS.md
 │   │   └── validate_corpus.py, dedup_check.py, coverage_report.py, demand_report.py
 │   ├── rag_data/
-│   │   ├── documents/corpus.jsonl   # the Arabic guideline corpus (text + metadata)
-│   │   └── embeddings/*.jsonl       # versioned vectors per embedding model
+│   │   ├── documents/corpus.jsonl   # the 500-document Arabic guideline corpus (text + metadata)
+│   │   ├── embeddings/*.jsonl       # versioned vectors per embedding model
+│   │   ├── SOURCES.md               # every source page, document counts, licences
+│   │   └── INTEGRATION.md           # how another backend (.NET) / app (Flutter) uses the data
 │   ├── rules/
 │   │   ├── evaluator.py      # scoring, triggering, severity, priority
 │   │   ├── rules_config.yaml # all thresholds — no logic in YAML, only config
@@ -533,16 +558,21 @@ This repo's "intelligence" is three independent pieces, none of which are tied t
 | [`backend/rag/pipeline.py`](backend/rag/pipeline.py) | The embedding + retrieval logic. `SEED_DOCUMENTS` is loaded from [`backend/rag_data/documents/corpus.jsonl`](backend/rag_data/documents/corpus.jsonl) (the Arabic corpus). | The pgvector path (`_search_pgvector`) if you don't run Postgres — the in-memory path (`_search_in_memory`, used automatically when `RAG_DATABASE_URL` isn't Postgres) is self-contained and sufficient for this corpus size. |
 | [`backend/llm/client.py`](backend/llm/client.py) | The exact system prompt (`_SYSTEM_TEMPLATE`), the user-prompt assembly (`build_prompt()`), the OpenRouter HTTP call, and the output JSON schema (`ReportDraftSchema`). | Nothing structural — this file has **zero database dependency already**, it's pure prompt-building + one `requests.post()` call. |
 
-### Getting the 120-document corpus out as plain JSON (one command, no hand-copying)
+### What the .NET backend and the Flutter app actually need
 
-The corpus is already a data file, [`backend/rag_data/documents/corpus.jsonl`](backend/rag_data/documents/corpus.jsonl) (one JSON object per line). If you want a single JSON array instead:
+Short answer to "is it just the two databases plus hosting?" — **almost**. Three kinds of things are needed:
 
-```bash
-cd backend
-python -c "import json; from rag.pipeline import SEED_DOCUMENTS; print(json.dumps(SEED_DOCUMENTS, ensure_ascii=False, indent=2))" > clinical_corpus.json
-```
+1. **Data (two files, or one Postgres table):**
+   - the text: [`backend/rag_data/documents/corpus.jsonl`](backend/rag_data/documents/corpus.jsonl) — 500 Arabic documents with their tags;
+   - the vectors: [`backend/rag_data/embeddings/openrouter_baai_bge-m3.jsonl`](backend/rag_data/embeddings/openrouter_baai_bge-m3.jsonl) — one 1024-number vector per document, already computed, joined to the text on `doc_key`.
 
-Now you have a flat 120-item JSON array — load it in your standalone Python service (or hand it to anyone) without ever reading pipeline.py's source.
+   Load both into Postgres + pgvector (`backend/rag/schema.sql`, one table `rag_documents`) **or** just read them into memory at startup — 500 × 1024 floats is about 2 MB and a full scan takes milliseconds. The documents never need to be embedded again unless the corpus changes.
+2. **Two API calls at run time, from the .NET server only** (keys stay on the server, never in the Flutter app):
+   - embed the **query** only (one short Arabic sentence per report) with `baai/bge-m3`, so it is comparable with the stored vectors — the stored vectors were made with this exact model, so a different embedding model cannot be swapped in without re-embedding all 500 documents;
+   - one chat-completion call for the report itself (model and endpoint: see [LLM report generation](#llm-report-generation)).
+3. **Logic to port to C# (the part that is more than hosting):** the scoring rules (`rules_config.yaml` + `evaluator.py`), the question order (`resolver.py`), the retrieval filter and ranking (filter by specialty / age band / elevated domains, cosine score + 0.05 for goals/strategy documents, top 6), and the report prompt (`_SYSTEM_TEMPLATE` and the JSON output keys in `llm/client.py`, copied word for word). The exact algorithm, the SQL and a 48-query test set to check the port against are in [`backend/rag_data/INTEGRATION.md`](backend/rag_data/INTEGRATION.md).
+
+Flutter only talks to the .NET API (login, questions, answers, report) — it holds no model, no vectors and no keys. If porting the logic to C# is not wanted, the alternative is the small Python service described below, which the .NET backend calls over internal HTTP.
 
 ### Step by step: standing up your own copy of the engine
 
@@ -552,10 +582,11 @@ Now you have a flat 120-item JSON array — load it in your standalone Python se
 engine/
   rules_config.yaml        # copied verbatim
   bank.json                 # copied verbatim
-  clinical_corpus.json      # generated above
+  corpus.jsonl              # copied verbatim (backend/rag_data/documents/)
+  openrouter_baai_bge-m3.jsonl  # copied verbatim (backend/rag_data/embeddings/)
   evaluator.py               # copied, DB import stripped (see table above)
   resolver.py                 # copied, DB import stripped
-  rag_pipeline.py              # copied, pgvector path removed, points at clinical_corpus.json
+  rag_pipeline.py              # copied, pgvector path removed, reads the two files above
   llm_client.py                 # copied as-is
   service.py                     # NEW — a ~30-line FastAPI (or even plain `http.server`) wrapper exposing 3 endpoints
 ```
@@ -595,10 +626,10 @@ def generate_report(payload: dict):
 **3. Install only what these files need** (a much smaller list than the full `requirements.txt`, because you're not running FastAPI auth, SQLAlchemy, or Postgres):
 
 ```
-fastapi, uvicorn, pyyaml, pydantic, requests, sentence-transformers
+fastapi, uvicorn, pyyaml, pydantic, requests
 ```
 
-`torch` comes in transitively through `sentence-transformers` — if you'd rather avoid that weight entirely, delete the `sentence-transformers` import path in `rag_pipeline.py` and keep only `_keyword_embedding()` (already in the same file, 192-dim, zero ML dependency, functional but less accurate — see [The RAG pipeline](#the-rag-pipeline)).
+No `torch` and no model weights: query embeddings come from the embeddings API and document vectors from the committed vectors file.
 
 **4. Run it** (`uvicorn service:app --port 9000`) **on your own infrastructure** — a container next to your .NET backend, a separate internal service, whatever fits your deployment. Your .NET backend calls `http://localhost:9000/engine/...` (or wherever you deploy it) the same way it calls any other internal microservice — plain HTTP + JSON, nothing Python-specific leaks across that boundary.
 
@@ -608,7 +639,7 @@ One detail that's easy to miss: a submitted answer's `points` value (0–100) is
 
 ### The embedding model, specifically
 
-`paraphrase-multilingual-MiniLM-L12-v2` — a public HuggingFace `sentence-transformers` model, 384 dimensions, no API key, no cost per call, runs entirely on CPU locally inside your Python service (first load takes a few seconds, every call after that is fast). It is **not** OpenAI/Gemini embeddings and has no relationship to the OpenRouter API key — that key is only for the final report-generation LLM call. If your infra strongly prefers a pure-.NET path with zero Python for embeddings specifically, the practical options are: (a) export this exact model to ONNX and run it via ONNX Runtime in C# (straightforward, same weights, same output vectors — search "sentence-transformers ONNX export"), or (b) keep embeddings in the small Python service above and only port the rest. Reimplementing MiniLM's tokenizer + pooling from scratch in C# by hand is not a good use of time — use the ONNX export path if Python has to go away entirely.
+`baai/bge-m3` — multilingual, 1024 dimensions, strong on Arabic, chosen by a measured comparison on 48 Arabic queries ([`EVAL_RESULTS.md`](backend/rag/EVAL_RESULTS.md)). It is called through `POST https://openrouter.ai/api/v1/embeddings` with `Authorization: Bearer <OPENROUTER_API_KEY>`, which a .NET `HttpClient` can do directly — no Python needed for embeddings. Normalise the returned vector to length 1; the stored document vectors are already normalised, so cosine similarity is a dot product. If a fully offline setup is ever needed, `BAAI/bge-m3` is an open model that can be run locally (for example exported to ONNX), but it must be the same model, or all 500 document vectors have to be recomputed with the new one.
 
 ### The LLM call needs zero Python, by the way
 
