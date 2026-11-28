@@ -5,10 +5,12 @@ Everything the retrieval system knows lives here, as versioned data — no code.
 ```
 rag_data/
 ├── documents/
-│   └── corpus.jsonl          # the guideline corpus: one Arabic document per line (text + metadata)
+│   └── corpus.jsonl          # the guideline corpus: 500 Arabic documents, one per line (text + metadata)
 └── embeddings/
     └── <embedding tag>.jsonl # one vector per document chunk, written by `python -m rag.ingest`
 ```
+
+Every source page, with document counts and licences: [`SOURCES.md`](SOURCES.md).
 
 ## `documents/corpus.jsonl` — the text (no vectors)
 

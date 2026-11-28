@@ -64,7 +64,7 @@ LIMIT 6;
 ```
 
 Without a database, load `corpus.jsonl` + the embeddings file into memory and do the same in
-code: ~1,000 documents × 1024 floats is a few MB and a brute-force scan takes milliseconds.
+code: 500 documents × 1024 floats is about 2 MB and a brute-force scan takes milliseconds.
 
 ## 4. Hosting options
 
