@@ -353,3 +353,8 @@ answers the query): `overall n=48 Recall@6=0.8469 MRR=0.9323 Precision@6=0.8090`
 
 UK DfE Help for early years providers (OGL v3), preschool teacher: co-regulation and mental health, quality adult-child interactions, phonological awareness before reading, numbers in context, mark making before writing, screen-use limits. No per-query top-6 change. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
 answers the query): `overall n=48 Recall@6=0.8469 MRR=0.9323 Precision@6=0.8090`. Baseline re-recorded. Coverage: Gap list (5 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=125 (26%), parent=207 (43%), specialist=60 (12%), teacher=94 (19%).
+
+## Corpus batch 42 (490 docs)
+
+Understood.org ADHD classroom accommodations (teacher); UK DfE early years: early identification of SEND, gross motor and fine motor skills (preschool teacher). Dropped KidsHealth dysgraphia factsheet (hub across reading/math queries) and DfE EAL doc (displaced a dialect result). No per-query top-6 change. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
+answers the query): `overall n=48 Recall@6=0.8469 MRR=0.9323 Precision@6=0.8090`. Baseline re-recorded. Coverage: Gap list (4 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=125 (26%), parent=207 (42%), specialist=60 (12%), teacher=98 (20%).
