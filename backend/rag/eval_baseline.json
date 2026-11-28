@@ -1,12 +1,12 @@
 {
   "model": "openrouter:baai/bge-m3",
   "store": "memory",
-  "corpus_docs": 472,
+  "corpus_docs": 476,
   "overall": {
     "n": 48,
-    "recall@6": 0.8385,
+    "recall@6": 0.8458,
     "mrr": 0.9323,
-    "precision@6": 0.7951
+    "precision@6": 0.8056
   },
   "by_kind": {
     "dialect": {
@@ -23,9 +23,9 @@
     },
     "profile": {
       "n": 13,
-      "recall@6": 0.7359,
+      "recall@6": 0.7628,
       "mrr": 0.8654,
-      "precision@6": 0.6795
+      "precision@6": 0.7179
     },
     "specialist_obs": {
       "n": 9,
@@ -49,9 +49,9 @@
     },
     "attention": {
       "n": 6,
-      "recall@6": 0.7556,
+      "recall@6": 0.7694,
       "mrr": 0.875,
-      "precision@6": 0.6667
+      "precision@6": 0.6944
     },
     "emotional_regulation": {
       "n": 4,
@@ -79,15 +79,15 @@
     },
     "hyperactivity": {
       "n": 2,
-      "recall@6": 0.6167,
+      "recall@6": 0.6667,
       "mrr": 1.0,
-      "precision@6": 0.5833
+      "precision@6": 0.6667
     },
     "impulsivity": {
       "n": 2,
-      "recall@6": 0.6167,
+      "recall@6": 0.6667,
       "mrr": 1.0,
-      "precision@6": 0.5833
+      "precision@6": 0.6667
     },
     "internalizing": {
       "n": 3,
@@ -97,9 +97,9 @@
     },
     "pragmatic_language": {
       "n": 4,
-      "recall@6": 0.9167,
+      "recall@6": 0.9583,
       "mrr": 1.0,
-      "precision@6": 0.8333
+      "precision@6": 0.875
     },
     "proprioceptive": {
       "n": 2,
@@ -127,9 +127,9 @@
     },
     "social_communication": {
       "n": 8,
-      "recall@6": 0.7917,
+      "recall@6": 0.8229,
       "mrr": 0.875,
-      "precision@6": 0.6667
+      "precision@6": 0.7083
     },
     "vestibular": {
       "n": 2,

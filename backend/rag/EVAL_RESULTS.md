@@ -338,3 +338,8 @@ answers the query): `overall n=48 Recall@6=0.8385 MRR=0.9323 Precision@6=0.7882`
 
 ASHA Practice Portal specialist docs: elementary language intervention targets, adolescent strategy instruction and transition, social communication disorder treatment, late language emergence (criteria, outcomes, risk factors) and indirect/direct intervention, selective mutism signs and behavioral treatment. Precision up to 0.795. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
 answers the query): `overall n=48 Recall@6=0.8385 MRR=0.9323 Precision@6=0.7951`. Baseline re-recorded. Coverage: Gap list (5 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=125 (26%), parent=207 (44%), specialist=56 (12%), teacher=84 (18%).
+
+## Corpus batch 39 (476 docs)
+
+Specialist docs: NICE NG87 ADHD recognition and diagnosis, NICE NG87 age-based management (parent training first under 5, medication criteria); ASHA written-language-disorder treatment approaches; ASHA autism treatment principles. Precision up to 0.806. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
+answers the query): `overall n=48 Recall@6=0.8458 MRR=0.9323 Precision@6=0.8056`. Baseline re-recorded. Coverage: Gap list (5 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=125 (26%), parent=207 (43%), specialist=60 (13%), teacher=84 (18%).
