@@ -318,3 +318,8 @@ answers the query): `overall n=48 Recall@6=0.8413 MRR=0.9323 Precision@6=0.7847`
 
 Leicestershire Partnership NHS early-language strategies for nursery staff (receptive 0-6 teacher) plus Understood.org: classroom accommodations for language disorders, receptive and expressive signs, dyslexia and dyscalculia signs in preschool, signs a student needs explicit reading instruction, listening comprehension. Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
 answers the query): `overall n=48 Recall@6=0.8420 MRR=0.9323 Precision@6=0.7882`. Baseline re-recorded. Coverage: Gap list (9 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=124 (27%), parent=198 (44%), specialist=49 (11%), teacher=80 (18%).
+
+## Corpus batch 35 (455 docs)
+
+Understood.org: classroom accommodations for executive function (teacher) and for sensory processing (teacher), flexible thinking with games (parent), executive-function test battery overview (specialist). Eval (openrouter:baai/bge-m3, labels extended only where a new document directly
+answers the query): `overall n=48 Recall@6=0.8420 MRR=0.9323 Precision@6=0.7882`. Baseline re-recorded. Coverage: Gap list (9 touched cells under 8 docs; questions, docs). Dedicated audience docs: all=124 (27%), parent=199 (44%), specialist=50 (11%), teacher=82 (18%).
