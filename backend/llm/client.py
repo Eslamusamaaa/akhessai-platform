@@ -263,7 +263,8 @@ def generate_report_draft(
     active_specialties: List[str] = None,
 ) -> Dict[str, Any]:
     """
-    Calls OpenRouter API with full clinical context and returns validated report draft.
+    Calls the configured LLM provider (Cloudflare Workers AI or OpenRouter) with full clinical
+    context and returns a validated report draft; tries LLM_FALLBACK_MODEL once on failure.
     Returns a structured fallback on any error.
     """
     redacted_notes = redact_phi(specialist_notes)
@@ -311,45 +312,78 @@ def generate_report_draft(
             "إعادة التقييم بعد 3-6 أشهر من التدخل لقياس التقدم."
         ],
         "caveats": [
-            "حدث خطأ أثناء الاتصال بنظام الذكاء الاصطناعي (OpenRouter) أو أثناء التحقق من سلامة المخرجات.",
+            "حدث خطأ أثناء الاتصال بنظام الذكاء الاصطناعي أو أثناء التحقق من سلامة المخرجات.",
             "هذا التقرير مسودة مساعدة للأخصائي المرخص وليس تشخيصًا طبيًا مستقلًا.",
         ],
     }
 
-    if not settings.OPENROUTER_API_KEY:
-        print("[LLM] API key missing - returning fallback draft.")
+    attempts = _llm_attempts()
+    if not attempts:
+        print("[LLM] No LLM credentials configured - returning fallback draft.")
         return fallback
 
-    headers = {
-        "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "http://localhost:3000",
-        "X-Title": "Special Education Assessment Platform",
-    }
+    messages = [
+        {"role": "system", "content": sys_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
+    for provider, url, headers, model in attempts:
+        payload = {
+            "model": model,
+            "messages": messages,
+            "temperature": 0.15,   # Low temperature for clinical precision
+            "max_tokens": 4000,
+            "response_format": {"type": "json_object"},
+        }
+        try:
+            response = requests.post(url, headers=headers, json=payload, timeout=settings.LLM_TIMEOUT_SECONDS)
+            response.raise_for_status()
+            content = response.json()["choices"][0]["message"]["content"] or ""
+            validated = ReportDraftSchema(**json.loads(_strip_code_fence(content)))
+            return validated.model_dump()
+        except Exception as e:
+            print(f"[LLM] {provider}:{model} failed (request or schema): {e}")
+    return fallback
 
-    payload = {
-        "model": settings.LLM_MODEL,
-        "messages": [
-            {"role": "system", "content": sys_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        "temperature": 0.15,   # Low temperature for clinical precision
-        "response_format": {"type": "json_object"},
-    }
 
-    try:
-        response = requests.post(
-            "https://openrouter.ai/api/v1/chat/completions",
-            headers=headers,
-            json=payload,
-            timeout=40,
-        )
-        response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
-        parsed = json.loads(content)
-        validated = ReportDraftSchema(**parsed)
-        return validated.model_dump()
+OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
+OPENROUTER_SAFETY_MODEL = "google/gemini-2.5-flash"
 
-    except Exception as e:
-        print(f"[LLM] Error communicating with OpenRouter or validating schema: {e}")
-        return fallback
+
+def _llm_attempts():
+    """Ordered (provider, url, headers, model) attempts, all OpenAI-compatible chat endpoints.
+
+    cloudflare: LLM_MODEL, then LLM_FALLBACK_MODEL on Workers AI; if Cloudflare credentials are
+    missing or both fail, OpenRouter (google/gemini-2.5-flash) as a last resort when its key is set.
+    openrouter: LLM_MODEL (and LLM_FALLBACK_MODEL if set) on OpenRouter only.
+    """
+    openrouter = None
+    if settings.OPENROUTER_API_KEY:
+        openrouter = (OPENROUTER_CHAT_URL, {
+            "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "http://localhost:3000",
+            "X-Title": "Special Education Assessment Platform",
+        })
+    models = [m for m in (settings.LLM_MODEL, settings.LLM_FALLBACK_MODEL) if m]
+    if settings.LLM_PROVIDER != "cloudflare":
+        return [("openrouter", *openrouter, m) for m in models] if openrouter else []
+
+    attempts = []
+    if settings.CLOUDFLARE_API_TOKEN and settings.CLOUDFLARE_ACCOUNT_ID:
+        url = (f"https://api.cloudflare.com/client/v4/accounts/"
+               f"{settings.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions")
+        headers = {"Authorization": f"Bearer {settings.CLOUDFLARE_API_TOKEN}",
+                   "Content-Type": "application/json"}
+        attempts += [("cloudflare", url, headers, m) for m in models]
+    if openrouter:
+        attempts.append(("openrouter", *openrouter, OPENROUTER_SAFETY_MODEL))
+    return attempts
+
+
+def _strip_code_fence(text: str) -> str:
+    """Some models wrap JSON in ```json fences even in JSON mode; unwrap before parsing."""
+    s = text.strip()
+    if s.startswith("```"):
+        s = s.split("\n", 1)[1] if "\n" in s else ""
+        s = s.rsplit("```", 1)[0]
+    return s.strip()

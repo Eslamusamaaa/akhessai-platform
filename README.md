@@ -78,9 +78,9 @@ More screenshots, all roles, end to end: [`docs/walkthrough`](docs/walkthrough/R
                                                                               │
                                                                               ▼
                                                                     ┌──────────────────┐
-                                                                    │  LLM (Gemini 2.5  │
-                                                                    │  Flash via         │
-                                                                    │  OpenRouter)        │
+                                                                    │  LLM (gpt-oss-120b │
+                                                                    │  on Cloudflare     │
+                                                                    │  Workers AI)       │
                                                                     └──────────────────┘
 ```
 
@@ -88,7 +88,7 @@ More screenshots, all roles, end to end: [`docs/walkthrough`](docs/walkthrough/R
 - **Backend** — FastAPI (Python), stateless JWT auth, SQLAlchemy ORM (SQLite for local dev, PostgreSQL in Docker Compose).
 - **Rule Evaluator** — pure Python + a YAML rules config. No ML involved; every threshold and weight is inspectable and testable.
 - **RAG Pipeline** — `baai/bge-m3` embeddings (1024-dim, called through the OpenRouter embeddings API) over a curated 500-document Arabic clinical corpus, stored in Postgres + pgvector (`rag_documents`, next to the relational data on Neon) with an in-memory cosine-similarity fallback when no Postgres RAG database is configured.
-- **LLM Layer** — Google Gemini 2.5 Flash, called through OpenRouter, constrained to a strict JSON schema validated with Pydantic before it ever reaches the client.
+- **LLM Layer** — `@cf/openai/gpt-oss-120b` on Cloudflare Workers AI (fallback `@cf/mistralai/mistral-small-3.1-24b-instruct`, then OpenRouter as a last resort), constrained to a strict JSON schema validated with Pydantic before it ever reaches the client. Embeddings stay on OpenRouter (`baai/bge-m3`).
 
 ---
 
@@ -207,7 +207,7 @@ python -m rag.parity_check           # pgvector results == in-memory results
 
 `backend/llm/client.py`
 
-- **Model:** `google/gemini-2.5-flash`, called via the OpenRouter API.
+- **Model:** `@cf/openai/gpt-oss-120b` on **Cloudflare Workers AI**, through its OpenAI-compatible endpoint `POST https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions` (`Authorization: Bearer {CLOUDFLARE_API_TOKEN}`). Chosen by a comparison on a real report prompt: valid JSON in every run, about 20–30 s per report, detailed Arabic with measurable goals. If it errors or its output fails the schema, `@cf/mistralai/mistral-small-3.1-24b-instruct` (about 15 s) is tried, then — only if `OPENROUTER_API_KEY` is set — `google/gemini-2.5-flash` on OpenRouter. `LLM_PROVIDER=openrouter` switches back to OpenRouter entirely. Settings: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_FALLBACK_MODEL`, `LLM_TIMEOUT_SECONDS` (default 90).
 - **PHI redaction:** before any specialist note reaches the LLM, `redact_phi()` strips phone numbers, email addresses, calendar dates, and a curated list of common Arabic first names, replacing them with placeholders.
 - **Prompt structure:** a fixed system prompt (identity, 5 hard rules, a "think before you write" method, and the exact JSON schema) plus a dynamically assembled user prompt: anonymized case header → domain scores with severity labels → strengths → differential-diagnosis hints (only injected when specialties overlap, e.g. autism + ADHD) → redacted specialist notes → the 6 retrieved RAG documents.
 - **Output contract:** a 10-field JSON object (`summary`, `differential_considerations`, `suggested_goals`, `intervention_plan`, `school_accommodations`, `home_program`, `suggested_referrals`, `strengths_summary`, `followup_goals`, `caveats`), validated with a Pydantic model before it's ever returned to the frontend.
@@ -434,7 +434,7 @@ The frontend in this repo **is** a complete reference client for this API — se
 
 ### Prerequisites
 - Docker and Docker Compose, **or** Python 3.11+ and Node.js 18+ for a native setup.
-- An [OpenRouter](https://openrouter.ai/keys) API key (required for AI report generation; the rest of the app works without it).
+- A [Cloudflare](https://dash.cloudflare.com) account ID and an API token with Workers AI access (report generation), and an [OpenRouter](https://openrouter.ai/keys) API key (RAG query embeddings). The rest of the app works without them.
 
 ### 1. Environment variables
 
@@ -643,4 +643,4 @@ One detail that's easy to miss: a submitted answer's `points` value (0–100) is
 
 ### The LLM call needs zero Python, by the way
 
-[`llm/client.py`](backend/llm/client.py)'s `generate_report_draft()` is a single `POST` to `https://openrouter.ai/api/v1/chat/completions` with a JSON body (`model`, `messages`, `temperature: 0.15`, `response_format: {"type": "json_object"}`) and a Bearer `OPENROUTER_API_KEY` header — see the exact request shape in the file. This part you genuinely can reimplement directly in C# with `HttpClient` if you'd rather not run it through the Python service at all; just copy `_SYSTEM_TEMPLATE` and the JSON schema fields verbatim (they're the actual clinical content — the 5 hard rules, the output contract) so the prompt behavior doesn't drift from what's already been tested.
+[`llm/client.py`](backend/llm/client.py)'s `generate_report_draft()` is a single `POST` to Cloudflare Workers AI's OpenAI-compatible endpoint `https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions` with a JSON body (`model: "@cf/openai/gpt-oss-120b"`, `messages`, `temperature: 0.15`, `max_tokens: 4000`, `response_format: {"type": "json_object"}`) and a Bearer `CLOUDFLARE_API_TOKEN` header — see the exact request shape in the file. This part you genuinely can reimplement directly in C# with `HttpClient` if you'd rather not run it through the Python service at all; just copy `_SYSTEM_TEMPLATE` and the JSON schema fields verbatim (they're the actual clinical content — the 5 hard rules, the output contract) so the prompt behavior doesn't drift from what's already been tested.

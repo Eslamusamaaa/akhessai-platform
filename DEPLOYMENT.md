@@ -47,11 +47,13 @@ Then set the required environment variables — either via `vercel env add <NAME
 | Variable | Value |
 |---|---|
 | `DATABASE_URL` | your Postgres connection string from step 0 |
-| `OPENROUTER_API_KEY` | your OpenRouter key |
+| `OPENROUTER_API_KEY` | your OpenRouter key (RAG query embeddings) |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Workers AI access (report LLM) |
+| `CLOUDFLARE_ACCOUNT_ID` | your Cloudflare account ID |
 | `JWT_SECRET` | generated in step 1 |
 | `PHI_ENCRYPTION_KEY` | generated in step 1 |
 
-Embeddings come from the OpenRouter API (`baai/bge-m3`) with the same `OPENROUTER_API_KEY` as the report LLM, so the function ships no ML libraries (no `sentence-transformers`, no `torch`). `VERCEL_SUPPORT_LARGE_FUNCTIONS` is no longer needed and can be removed.
+Embeddings come from the OpenRouter API (`baai/bge-m3`) and the report LLM from Cloudflare Workers AI (`@cf/openai/gpt-oss-120b`); without the two Cloudflare variables the backend falls back to OpenRouter (`google/gemini-2.5-flash`) for reports. The function ships no ML libraries (no `sentence-transformers`, no `torch`). `VERCEL_SUPPORT_LARGE_FUNCTIONS` is no longer needed and can be removed.
 
 RAG retrieval uses Postgres + pgvector in the same Neon database (`RAG_DATABASE_URL`, which defaults to `DATABASE_URL`). Load the corpus once from your machine or CI — never from a request:
 
@@ -133,6 +135,7 @@ Set these in Vercel -> Project -> Settings -> Environment Variables before deplo
 | `JWT_SECRET` | `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `PHI_ENCRYPTION_KEY` | `python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"` |
 | `OPENROUTER_API_KEY` | from openrouter.ai |
+| `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` | from dash.cloudflare.com (Workers AI) |
 | `APP_ENV` | leave unset (= production) |
 
 The backend now **refuses to start** if `JWT_SECRET` or `PHI_ENCRYPTION_KEY` is missing.
